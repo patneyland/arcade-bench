@@ -145,6 +145,22 @@ export interface TestCandidate {
   viewport?: ArtifactViewport;
 }
 
+// ---------------------------------------------------------------------------
+// Feedback (the site-wide widget in components/FeedbackWidget.tsx).
+// ---------------------------------------------------------------------------
+
+export interface RecordFeedbackInput {
+  message: string;
+  pagePath: string; // route the widget was opened on, e.g. "/arcade"
+  email?: string; // optional "so I can follow up" address
+}
+
+export interface RecordFeedbackResult {
+  ok: boolean;
+  // No "unauthenticated" — feedback works signed out by design.
+  error?: "invalid" | "rate_limited";
+}
+
 export interface RecordPlayabilityInput {
   generationId: string;
   playable: boolean;

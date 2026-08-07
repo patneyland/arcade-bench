@@ -9,6 +9,7 @@ import {
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Layout";
+import { FeedbackWidget } from "@/components/FeedbackWidget";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const spaceGrotesk = Space_Grotesk({
@@ -45,6 +46,7 @@ export default function RootLayout({
           <Nav />
           {children}
           <Footer />
+          <FeedbackWidget />
         </ClerkProvider>
       </body>
     </html>
