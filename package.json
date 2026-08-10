@@ -5,7 +5,7 @@
   "description": "A community-voted arena ranking cost-efficient AI models on how well they recreate classic games.",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && tsx scripts/sync-roster.ts && next build",
+    "build": "prisma generate && prisma db push && tsx scripts/sync-roster.ts && next build",
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
