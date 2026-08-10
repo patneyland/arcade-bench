@@ -5,7 +5,7 @@
   "description": "A community-voted arena ranking cost-efficient AI models on how well they recreate classic games.",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && tsx scripts/sync-roster.ts && next build",
+    "build": "prisma generate && prisma db push && tsx scripts/sync-roster.ts && next build",
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
@@ -14,6 +14,7 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "db:sync": "tsx scripts/sync-roster.ts",
+    "measure:viewports": "npm --prefix harness run measure",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "setup": "prisma generate && prisma db push && tsx prisma/seed.ts"
   },

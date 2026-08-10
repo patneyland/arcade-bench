@@ -118,6 +118,18 @@ model Vote {
   @@index([gameId])
 }
 
+/// A note left through the site-wide feedback widget. Anonymous is allowed —
+/// userId is the grader's User.id when a session exists (resolved via lib/auth);
+/// deliberately no relation so feedback outlives account deletion.
+model Feedback {
+  id        String   @id @default(cuid())
+  message   String
+  pagePath  String // the route the widget was opened on, e.g. "/arcade"
+  email     String? // optional "so I can follow up" address
+  userId    String? // User.id when signed in; null for anonymous feedback
+  createdAt DateTime @default(now())
+}
+
 /// A computed rating for a model, overall (gameId null) or per game.
 model Rating {
   id        String   @id @default(cuid())

@@ -8,6 +8,7 @@ import { prisma } from "./db";
 import { getSessionUser } from "./auth";
 import { rateLimit } from "./rate-limit";
 import { recomputeAndStore } from "./rating/recompute";
+import { artifactViewport } from "./artifact-viewports";
 import { CERTIFIED_PLAYABLE_PCT, VENDOR_COLORS, VOTE_WINNERS } from "./constants";
 import type { CostTier, GameStatus, GenerationStatus } from "./constants";
 import type {
@@ -18,6 +19,8 @@ import type {
   LeaderboardQuery,
   LeaderboardRow,
   ModelView,
+  RecordFeedbackInput,
+  RecordFeedbackResult,
   RecordPlayabilityInput,
   RecordPlayabilityResult,
   RecordVoteInput,
@@ -172,12 +175,14 @@ export async function getArenaPairing(
     generationId: ga.id,
     artifactPath: ga.artifactPath,
     status: ga.status as GenerationStatus,
+    viewport: artifactViewport(ga.artifactPath),
     // model intentionally omitted — revealed only after a successful vote.
   };
   const b: ArenaBuild = {
     generationId: gb.id,
     artifactPath: gb.artifactPath,
     status: gb.status as GenerationStatus,
+    viewport: artifactViewport(gb.artifactPath),
   };
 
   return { game: toGameView(game), roundOf: totalGames, a, b };
@@ -448,6 +453,7 @@ export async function getArcade(): Promise<ArcadeEntry[]> {
       playablePct,
       votes: g.playabilityVotes.length,
       tokensOut: g.tokensOut,
+      viewport: artifactViewport(g.artifactPath),
     });
   }
 
@@ -506,6 +512,7 @@ export async function getNextTestCandidate(
     artifactPath: gen.artifactPath,
     game: toGameView(gen.game),
     votes: gen._count.playabilityVotes,
+    viewport: artifactViewport(gen.artifactPath),
     // model intentionally omitted — revealed only after the playability verdict.
   };
 }
@@ -576,6 +583,52 @@ export async function recordPlayabilityVote(
       certified,
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Feedback (the site-wide widget).
+// ---------------------------------------------------------------------------
+
+/** Caps mirrored by the route's zod schema — re-checked here so the data layer
+ *  stays safe to call directly. */
+const FEEDBACK_MESSAGE_MAX = 2000;
+const FEEDBACK_PATH_MAX = 300;
+const FEEDBACK_EMAIL_MAX = 200;
+
+/**
+ * Store a feedback note. Anonymous is fine — the widget works signed out; when a
+ * grader session exists their User.id is attached so follow-up is possible.
+ * Deliberately no "unauthenticated" tier. The per-IP rate limit lives in the API
+ * route (only the route can see the request); everything else is enforced here.
+ */
+export async function recordFeedback(
+  input: RecordFeedbackInput,
+): Promise<RecordFeedbackResult> {
+  const message = input.message?.trim();
+  if (!message || message.length > FEEDBACK_MESSAGE_MAX) {
+    return { ok: false, error: "invalid" };
+  }
+  const pagePath = input.pagePath?.trim();
+  if (!pagePath || pagePath.length > FEEDBACK_PATH_MAX) {
+    return { ok: false, error: "invalid" };
+  }
+  const email = input.email?.trim() || null;
+  if (email && email.length > FEEDBACK_EMAIL_MAX) {
+    return { ok: false, error: "invalid" };
+  }
+
+  // null = anonymous — still accepted; feedback must not require sign-in.
+  const user = await getSessionUser();
+
+  await prisma.feedback.create({
+    data: {
+      message,
+      pagePath,
+      email,
+      userId: user?.id ?? null,
+    },
+  });
+  return { ok: true };
 }
 
 /** Prisma P2002 = unique constraint violation. */
